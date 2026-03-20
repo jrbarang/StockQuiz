@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>나는 어떤 주식일까?</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --surface: #111418;
+    --card: #181d24;
+    --border: #252d38;
+    --accent: #00d4aa;
+    --accent2: #f0b429;
+    --red: #ff4757;
+    --text: #e8edf5;
+    --muted: #6b7a8d;
+    --green: #00d4aa;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* 배경 ticker */
+  .ticker-bg {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.04;
+  }
+  .ticker-row {
+    display: flex;
+    gap: 40px;
+    white-space: nowrap;
+    animation: tickerMove 30s linear infinite;
+    font-family: 'Bebas Neue', cursive;
+    font-size: 18px;
+    color: var(--accent);
+    padding: 8px 0;
+  }
+  .ticker-row:nth-child(even) { animation-direction: reverse; animation-duration: 40s; }
+  @keyframes tickerMove { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* 메인 컨테이너 */
+  .app {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+
+  /* 헤더 */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .header-tag {
+    display: inline-block;
+    background: rgba(0, 212, 170, 0.1);
+    border: 1px solid rgba(0, 212, 170, 0.3);
+    color: var(--accent);
+    font-size: 11px;
+    letter-spacing: 3px;
+    padding: 6px 16px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+  .header h1 {
+    font-family: 'Bebas Neue', cursive;
+    font-size: clamp(48px, 8vw, 88px);
+    line-height: 0.95;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header p {
+    color: var(--muted);
+    font-size: 15px;
+    margin-top: 16px;
+    font-weight: 300;
+  }
+
+  /* 카드 */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px;
+    width: 100%;
+    max-width: 580px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  /* 이름 입력 화면 */
+  .name-label {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .name-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    font-size: 22px;
+    font-family: 'Noto Sans KR', sans-serif;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+    font-weight: 500;
+  }
+  .name-input:focus { border-color: var(--accent); }
+  .name-input::placeholder { color: #2e3a47; }
+
+  .btn-primary {
+    width: 100%;
+    margin-top: 24px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 12px;
+    padding: 18px;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: 'Noto Sans KR', sans-serif;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+    letter-spacing: 1px;
+  }
+  .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* 진행 바 */
+  .progress-wrap {
+    margin-bottom: 32px;
+  }
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .progress-label {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .progress-num {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 22px;
+    color: var(--accent);
+  }
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  /* 질문 */
+  .question-text {
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1.55;
+    margin-bottom: 28px;
+    color: var(--text);
+    min-height: 60px;
+  }
+  .question-emoji {
+    font-size: 28px;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  /* 선택지 */
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .option-btn {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .option-btn:hover {
+    border-color: var(--accent);
+    background: rgba(0, 212, 170, 0.06);
+    transform: translateX(4px);
+  }
+  .option-label {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', cursive;
+    font-size: 14px;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .option-text {
+    font-size: 15px;
+    color: #c8d4e0;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  .option-btn:hover .option-text { color: #fff; }
+
+  /* 결과 화면 */
+  .result-header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .result-intro {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .result-name-display {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 32px;
+    color: var(--accent2);
+    margin-bottom: 4px;
+  }
+  .result-is {
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .stock-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 24px;
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+  .stock-logo {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: 900;
+    font-family: 'Bebas Neue', cursive;
+    letter-spacing: -1px;
+  }
+  .stock-info h2 {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 34px;
+    letter-spacing: 1px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stock-ticker-tag {
+    display: inline-block;
+    background: rgba(240, 180, 41, 0.12);
+    border: 1px solid rgba(240, 180, 41, 0.3);
+    color: var(--accent2);
+    font-size: 11px;
+    letter-spacing: 2px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    margin-bottom: 14px;
+    font-weight: 700;
+  }
+  .stock-desc {
+    font-size: 14px;
+    color: #9aacbe;
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  /* 퍼센트 매치 */
+  .match-section {
+    margin-bottom: 24px;
+  }
+  .match-label {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .match-traits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .trait-chip {
+    background: rgba(0, 212, 170, 0.08);
+    border: 1px solid rgba(0, 212, 170, 0.2);
+    color: var(--accent);
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  /* 주요 지표 */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 22px;
+  }
+  .stat-value.up { color: var(--green); }
+  .stat-value.down { color: var(--red); }
+  .stat-value.neutral { color: var(--accent2); }
+
+  /* 버튼 그룹 */
+  .btn-group {
+    display: flex;
+    gap: 12px;
+  }
+  .btn-secondary {
+    flex: 1;
+    background: transparent;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: 'Noto Sans KR', sans-serif;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--text); color: var(--text); }
+
+  /* 애니메이션 */
+  .fade-in {
+    animation: fadeIn 0.35s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* 유틸 */
+  .hidden { display: none; }
+
+  /* 셰어 버튼 */
+  .share-hint {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 16px;
+  }
+</style>
+</head>
+<body>
+
+<!-- 배경 ticker -->
+<div class="ticker-bg" id="tickerBg"></div>
+
+<div class="app">
+  <div class="header">
+    <div class="header-tag">📈 주식 유형 테스트</div>
+    <h1>나는 어떤<br>주식일까?</h1>
+    <p>당신의 성격, 습관, 행동 패턴으로 찾아보는 나의 주식 종목</p>
+  </div>
+
+  <!-- 이름 입력 -->
+  <div class="card fade-in" id="nameScreen">
+    <div class="name-label">먼저, 당신의 이름은?</div>
+    <input
+      type="text"
+      class="name-input"
+      id="nameInput"
+      placeholder="이름을 입력하세요"
+      maxlength="12"
+      autocomplete="off"
+    />
+    <button class="btn-primary" id="startBtn" onclick="startQuiz()" disabled>
+      분석 시작하기 →
+    </button>
+  </div>
+
+  <!-- 질문 화면 -->
+  <div class="card fade-in hidden" id="quizScreen">
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span class="progress-label">진행도</span>
+        <span class="progress-num" id="progressNum">1 / 7</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width: 14%"></div>
+      </div>
+    </div>
+    <span class="question-emoji" id="questionEmoji">💭</span>
+    <div class="question-text" id="questionText">질문이 여기 표시됩니다</div>
+    <div class="options" id="optionsWrap"></div>
+  </div>
+
+  <!-- 결과 화면 -->
+  <div class="card fade-in hidden" id="resultScreen">
+    <div class="result-header">
+      <div class="result-intro">분석 완료 · AI ANALYSIS</div>
+      <div class="result-name-display" id="resultNameDisplay"></div>
+      <div class="result-is">당신의 주식 유형은</div>
+    </div>
+
+    <div class="stock-card" id="stockCard">
+      <div class="stock-logo" id="stockLogo"></div>
+      <div class="stock-info">
+        <h2 id="stockName"></h2>
+        <div class="stock-ticker-tag" id="stockTicker"></div>
+        <div class="stock-desc" id="stockDesc"></div>
+      </div>
+    </div>
+
+    <div class="match-section">
+      <div class="match-label">✦ 당신과 닮은 특성</div>
+      <div class="match-traits" id="matchTraits"></div>
+    </div>
+
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="btn-group">
+      <button class="btn-secondary" onclick="restartSame()">다시 하기</button>
+      <button class="btn-primary" style="flex:1" onclick="shareResult()">결과 공유하기</button>
+    </div>
+    <div class="share-hint" id="shareHint"></div>
+  </div>
+</div>
+
+<script>
+// ─── 데이터 ────────────────────────────────────────────────────────
+const STOCKS = {
+  NVIDIA: {
+    name: "NVIDIA",
+    ticker: "NVDA · NASDAQ",
+    logo: "NV",
+    logoColor: "#76b900",
+    logoBg: "#1a2a0f",
+    desc: "AI 시대의 총아. 언제나 기대 이상을 해왔지만, 이제는 그 기대 자체가 너무 높아졌다. 잘 해도 '이미 알고 있었어'라는 반응을 받는 숙명. 그래도 실력은 의심할 수 없다.",
+    traits: ["기대치 초과가 기본값", "남들보다 앞서 있음", "부담스러운 관심", "과열된 기대"],
+    stats: [
+      { label: "성장 잠재력", value: "MAX", type: "up" },
+      { label: "주변 기대치", value: "폭발적", type: "down" },
+      { label: "실제 퍼포먼스", value: "TOP 1%", type: "up" },
+      { label: "멘탈 압박", value: "극심함", type: "down" },
+    ],
+    keywords: ["ai", "기대", "앞서", "혁신", "주목", "높은기대", "실망"]
+  },
+  APPLE: {
+    name: "Apple",
+    ticker: "AAPL · NASDAQ",
+    logo: "",
+    logoColor: "#fff",
+    logoBg: "#1a1a1a",
+    desc: "특별히 뭔가를 바꾼 건 없는데 아무도 떠나지 않는다. 충성도가 곧 해자(moat). 새로운 건 별로 없어도 완성도에서 모두를 압도한다. 조용하지만 강하다.",
+    traits: ["높은 충성도", "완성도 집착", "조용한 강자", "생태계 구축"],
+    stats: [
+      { label: "팬덤 충성도", value: "철벽", type: "up" },
+      { label: "혁신 스피드", value: "느린편", type: "neutral" },
+      { label: "브랜드 파워", value: "독보적", type: "up" },
+      { label: "현금 보유", value: "압도적", type: "up" },
+    ],
+    keywords: ["충성", "완성도", "안정", "브랜드", "생태계"]
+  },
+  META: {
+    name: "Meta",
+    ticker: "META · NASDAQ",
+    logo: "M",
+    logoColor: "#1877f2",
+    logoBg: "#0a1929",
+    desc: "한때 전 세계의 중심이었지만, 요즘 좀 지쳤다는 소리를 듣는다. 메타버스에 올인했다가 쓴맛을 봤고, 지금은 조용히 실속 챙기는 중. 완전히 죽진 않는 놈.",
+    traits: ["부활 서사", "야망 과잉", "현실 직시 중", "저력 있음"],
+    stats: [
+      { label: "반등 가능성", value: "있음", type: "up" },
+      { label: "최근 폼", value: "하락세", type: "down" },
+      { label: "데이터 파워", value: "엄청남", type: "up" },
+      { label: "대외 이미지", value: "흔들림", type: "down" },
+    ],
+    keywords: ["부진", "하락", "회복", "야망", "과거영광"]
+  },
+  TESLA: {
+    name: "Tesla",
+    ticker: "TSLA · NASDAQ",
+    logo: "T",
+    logoColor: "#e82127",
+    logoBg: "#1a0a0a",
+    desc: "주가가 감정이다. 트위터 한 줄에 오르내리고, 말이 곧 뉴스. 뭘 해도 화제가 되고, 뭘 안 해도 화제가 된다. 변동성 자체가 아이덴티티인 존재.",
+    traits: ["극한 변동성", "말이 많음", "카리스마 폭발", "예측 불가"],
+    stats: [
+      { label: "리스크", value: "HIGH", type: "down" },
+      { label: "화제성", value: "항상 1위", type: "neutral" },
+      { label: "비전", value: "무한대", type: "up" },
+      { label: "안정감", value: "없음", type: "down" },
+    ],
+    keywords: ["변동성", "카리스마", "이슈", "예측불가", "말"]
+  },
+  AMAZON: {
+    name: "Amazon",
+    ticker: "AMZN · NASDAQ",
+    logo: "A",
+    logoColor: "#ff9900",
+    logoBg: "#1a1200",
+    desc: "조용히, 그러나 넓게. 모든 분야에 손을 뻗고 있지만 겉으로는 티가 안 난다. 효율과 시스템이 최우선. 감정보다는 데이터로 움직이는 타입.",
+    traits: ["실용주의자", "멀티태스커", "조용한 지배", "시스템적 사고"],
+    stats: [
+      { label: "커버리지", value: "전방위", type: "up" },
+      { label: "존재감", value: "묵직함", type: "neutral" },
+      { label: "효율성", value: "최상위", type: "up" },
+      { label: "감성지수", value: "낮음", type: "down" },
+    ],
+    keywords: ["실용", "효율", "다재다능", "조용함", "시스템"]
+  },
+  GOOGLE: {
+    name: "Alphabet",
+    ticker: "GOOGL · NASDAQ",
+    logo: "G",
+    logoColor: "#4285f4",
+    logoBg: "#0a1020",
+    desc: "사실상 이미 답을 알고 있다. 데이터와 지식의 화신. 호기심이 많고 모든 걸 연구하려 들지만, 정작 '돈 되는 것'에 집중하라는 소리를 자주 듣는다.",
+    traits: ["지식 흡수형", "호기심 과잉", "광범위한 관심사", "핵심 집중력 부족"],
+    stats: [
+      { label: "지적 호기심", value: "무한대", type: "up" },
+      { label: "수익 집중도", value: "광고 의존", type: "neutral" },
+      { label: "데이터 자산", value: "독보적", type: "up" },
+      { label: "집중력", value: "분산됨", type: "down" },
+    ],
+    keywords: ["호기심", "지식", "데이터", "산만함", "연구"]
+  },
+  MICROSOFT: {
+    name: "Microsoft",
+    ticker: "MSFT · NASDAQ",
+    logo: "MS",
+    logoColor: "#00a4ef",
+    logoBg: "#001520",
+    desc: "꾸준함이 무기. 화려하지 않아도 수십 년간 최상위권을 유지한다. 한 번 믿으면 배신하지 않는 타입. B2B 신뢰의 화신이며, 최근엔 AI까지 선점했다.",
+    traits: ["꾸준한 실력자", "신뢰 기반", "B2B 강자", "진화하는 공룡"],
+    stats: [
+      { label: "안정성", value: "AAA급", type: "up" },
+      { label: "신뢰도", value: "최상", type: "up" },
+      { label: "화제성", value: "적당함", type: "neutral" },
+      { label: "성장세", value: "꾸준함", type: "up" },
+    ],
+    keywords: ["안정", "신뢰", "꾸준함", "실력", "성실"]
+  },
+  BERKSHIRE: {
+    name: "Berkshire Hathaway",
+    ticker: "BRK.B · NYSE",
+    logo: "BH",
+    logoColor: "#c9a84c",
+    logoBg: "#1a1500",
+    desc: "말수가 적고, 투자보다 오래 산다. 원칙이 있고, 그 원칙을 바꾸지 않는다. 유행을 타지 않으며, 장기적으로 보면 항상 맞다. 현명한 어른 같은 존재.",
+    traits: ["원칙주의자", "장기적 시각", "유행 거부", "묵직한 조언자"],
+    stats: [
+      { label: "장기 성과", value: "전설급", type: "up" },
+      { label: "트렌드 민감도", value: "낮음", type: "neutral" },
+      { label: "원칙 일관성", value: "철저함", type: "up" },
+      { label: "SNS 활동", value: "거의 없음", type: "down" },
+    ],
+    keywords: ["원칙", "장기", "신중함", "현명함", "전통"]
+  },
+  COINBASE: {
+    name: "Coinbase",
+    ticker: "COIN · NASDAQ",
+    logo: "₿",
+    logoColor: "#0052ff",
+    logoBg: "#000a1a",
+    desc: "크립토 시장과 함께 웃고 운다. 불장에선 영웅, 하락장에선 악당. 미래에 대한 믿음은 강렬하지만 현실은 냉혹하다. 극단적인 감정 기복의 소유자.",
+    traits: ["감정 기복 큼", "신념 기반 행동", "불확실성 내성", "하이리스크"],
+    stats: [
+      { label: "변동성", value: "극대", type: "down" },
+      { label: "미래 비전", value: "강력함", type: "up" },
+      { label: "현재 수익", value: "불안정", type: "down" },
+      { label: "팬덤", value: "광신적", type: "neutral" },
+    ],
+    keywords: ["크립토", "믿음", "변동", "극단적", "감정기복"]
+  },
+  DISNEY: {
+    name: "Disney",
+    ticker: "DIS · NYSE",
+    logo: "D",
+    logoColor: "#1565c0",
+    logoBg: "#000d1f",
+    desc: "누구에게나 사랑받았던 과거의 영광. 지금은 스트리밍 전쟁에서 고전 중이지만, 브랜드 파워만큼은 타의 추종 불허. 향수를 팔아먹는 데 있어서는 천재.",
+    traits: ["강력한 레거시", "브랜드 의존도 높음", "창의성 기복", "감성 마케터"],
+    stats: [
+      { label: "브랜드 가치", value: "영원불멸", type: "up" },
+      { label: "현재 실적", value: "고전 중", type: "down" },
+      { label: "콘텐츠 IP", value: "독보적", type: "up" },
+      { label: "적응력", value: "아직 글쎄", type: "neutral" },
+    ],
+    keywords: ["레거시", "감성", "브랜드", "창의성", "향수"]
+  }
+};
+
+// ─── 질문 풀 ─────────────────────────────────────────────────────────
+const QUESTION_POOL = [
+  {
+    id: "q_morning",
+    emoji: "🌅",
+    text: "아침에 일어나면 가장 먼저 뭘 하나요?",
+    options: [
+      { text: "뉴스/SNS 피드 확인 - 세상이 어떻게 돌아가는지 파악해야 함", keys: ["주목", "이슈", "데이터"] },
+      { text: "할 일 목록 점검 - 오늘 할 일을 체계적으로 정리", keys: ["시스템", "효율", "꾸준함"] },
+      { text: "그냥 멍 때리다가 커피 한 잔 - 서두르지 않는 타입", keys: ["원칙", "신중함", "장기"] },
+      { text: "어젯밤 아이디어가 생각나서 바로 실행", keys: ["카리스마", "예측불가", "혁신"] }
+    ]
+  },
+  {
+    id: "q_fail",
+    emoji: "💥",
+    text: "뭔가 크게 실패했을 때 당신의 반응은?",
+    options: [
+      { text: "바로 원인 분석하고 다음 전략 수립", keys: ["시스템", "효율", "데이터"] },
+      { text: "잠깐 멘탈 털리지만 금방 회복해서 더 세게 도전", keys: ["부활", "반등", "강함"] },
+      { text: "그래도 내 원칙은 맞았다고 생각... 타이밍이 문제였을 뿐", keys: ["원칙", "장기", "신중함"] },
+      { text: "SNS에 폭풍 트윗 혹은 주변에 공유하면서 처리", keys: ["카리스마", "이슈", "말"] }
+    ]
+  },
+  {
+    id: "q_party",
+    emoji: "🎉",
+    text: "모임에서 당신은 보통 어떤 타입인가요?",
+    options: [
+      { text: "자연스럽게 분위기 주도, 말 많고 재미있음", keys: ["카리스마", "이슈", "주목"] },
+      { text: "아는 척 많이 하고 온갖 주제에 의견 있음", keys: ["호기심", "지식", "광범위"] },
+      { text: "조용히 있다가 중요한 말 한마디 툭 던짐", keys: ["원칙", "신뢰", "꾸준함"] },
+      { text: "나중에 다들 나 얘기 많이 함 - 임팩트 있는 타입", keys: ["브랜드", "충성", "감성"] }
+    ]
+  },
+  {
+    id: "q_money",
+    emoji: "💰",
+    text: "용돈/수입이 생기면 어떻게 하나요?",
+    options: [
+      { text: "일단 저축, 큰 그림 보고 나중에 투자", keys: ["장기", "원칙", "안정"] },
+      { text: "하이리스크 하이리턴에 베팅 - 인생은 한 번", keys: ["크립토", "변동", "믿음"] },
+      { text: "효율적으로 포트폴리오 구성, 분산 투자", keys: ["시스템", "효율", "다재다능"] },
+      { text: "최신 트렌드/기술에 바로 투자", keys: ["혁신", "ai", "앞서"] }
+    ]
+  },
+  {
+    id: "q_friend",
+    emoji: "👥",
+    text: "친구들이 당신을 어떻게 묘사할까요?",
+    options: [
+      { text: "한 번 믿으면 절대 안 버리는 신뢰의 아이콘", keys: ["신뢰", "충성", "안정"] },
+      { text: "천재인데 왜 이렇게 산만하지?", keys: ["호기심", "산만함", "지식"] },
+      { text: "요즘 좀 지쳐 보이는데 저력은 있어 보임", keys: ["부진", "회복", "야망"] },
+      { text: "화제의 중심, 없으면 심심함", keys: ["카리스마", "이슈", "주목"] }
+    ]
+  },
+  {
+    id: "q_work",
+    emoji: "💼",
+    text: "일이나 공부할 때 당신의 스타일은?",
+    options: [
+      { text: "새로운 분야 공부가 너무 좋아 - 근데 마무리가 약함", keys: ["호기심", "산만함", "연구"] },
+      { text: "한 분야를 완벽하게, 아니면 안 함", keys: ["완성도", "브랜드", "충성"] },
+      { text: "시스템 만들어서 자동화, 나는 큰 그림만", keys: ["시스템", "효율", "다재다능"] },
+      { text: "결과만 좋으면 과정은 카오스여도 됨", keys: ["예측불가", "변동", "비전"] }
+    ]
+  },
+  {
+    id: "q_trend",
+    emoji: "📱",
+    text: "유행/트렌드에 대한 당신의 태도는?",
+    options: [
+      { text: "나도 만드는 쪽임 - 내가 하면 다들 따라옴", keys: ["혁신", "ai", "앞서"] },
+      { text: "유행이 뭔 소용? 근본 있는 것만 함", keys: ["원칙", "전통", "장기"] },
+      { text: "일단 뭐가 뜨는지 파악하고 빠르게 흡수", keys: ["데이터", "효율", "시스템"] },
+      { text: "믿는 것만 함 - 트렌드에 흔들리지 않음", keys: ["믿음", "비전", "강함"] }
+    ]
+  },
+  {
+    id: "q_pressure",
+    emoji: "🎯",
+    text: "주변의 기대와 관심이 클 때 당신은?",
+    options: [
+      { text: "오히려 불타오름 - 기대가 클수록 더 잘함", keys: ["혁신", "ai", "앞서", "높은기대"] },
+      { text: "부담스럽지만 겉으로 안 티냄, 묵묵히 처리", keys: ["꾸준함", "신뢰", "안정"] },
+      { text: "기대치 자체를 내가 만들어버림", keys: ["카리스마", "브랜드", "이슈"] },
+      { text: "기대가 높아지면 오히려 슬럼프... 그러다 회복", keys: ["부진", "하락", "회복"] }
+    ]
+  },
+  {
+    id: "q_future",
+    emoji: "🔭",
+    text: "10년 후 자신의 모습을 상상한다면?",
+    options: [
+      { text: "모두가 인정하는 그 분야 최고, 아직도 성장 중", keys: ["혁신", "ai", "앞서"] },
+      { text: "지금이랑 크게 다르지 않지만, 더 단단해짐", keys: ["꾸준함", "원칙", "안정"] },
+      { text: "몇 번의 굴곡 끝에 결국 성공한 서사", keys: ["부활", "회복", "야망"] },
+      { text: "상상이 안 됨, 매일이 다르니까", keys: ["예측불가", "변동", "크립토"] }
+    ]
+  },
+  {
+    id: "q_criticism",
+    emoji: "🗣️",
+    text: "누군가 당신을 비판할 때 반응은?",
+    options: [
+      { text: "이미 그보다 더 빠르게 움직이고 있음, 비판이 늦음", keys: ["앞서", "혁신", "ai"] },
+      { text: "데이터로 반박 준비 완료", keys: ["데이터", "지식", "연구"] },
+      { text: "SNS나 공개 채널에서 직접 대응", keys: ["카리스마", "말", "이슈"] },
+      { text: "무시하고 내 길 감, 결과가 답이니까", keys: ["원칙", "꾸준함", "장기"] }
+    ]
+  },
+  {
+    id: "q_hobby",
+    emoji: "🎮",
+    text: "여가 시간에 주로 뭘 하나요?",
+    options: [
+      { text: "새로운 거 배우기 - 책, 유튜브, 온라인 강의", keys: ["호기심", "지식", "연구"] },
+      { text: "이미 좋아하는 것 반복 - 나만의 루틴이 있음", keys: ["충성", "완성도", "안정"] },
+      { text: "뭔가 만들거나 프로젝트에 몰두", keys: ["혁신", "효율", "시스템"] },
+      { text: "사람들 만나거나 이것저것 체험해보기", keys: ["카리스마", "다재다능", "광범위"] }
+    ]
+  },
+  {
+    id: "q_legacy",
+    emoji: "🏛️",
+    text: "사람들이 당신을 기억할 때 어떻게 기억받고 싶나요?",
+    options: [
+      { text: "세상을 바꾼 사람", keys: ["혁신", "ai", "비전"] },
+      { text: "누구보다 믿을 수 있었던 사람", keys: ["신뢰", "원칙", "안정"] },
+      { text: "불꽃같이 살다간 화제의 인물", keys: ["카리스마", "이슈", "감성"] },
+      { text: "자기 분야에서 결국 해낸 사람", keys: ["부활", "회복", "꾸준함"] }
+    ]
+  }
+];
+
+// ─── 상태 ──────────────────────────────────────────────────────────
+let userName = "";
+let selectedQuestions = [];
+let currentQ = 0;
+let scores = {};
+const TOTAL_Q = 7;
+
+// ─── 배경 ticker 생성 ─────────────────────────────────────────────
+function buildTicker() {
+  const items = ["NVDA +3.2%", "AAPL -0.5%", "META +1.8%", "TSLA -2.1%", "AMZN +0.9%",
+    "GOOGL +1.2%", "MSFT +0.7%", "BRK.B +0.3%", "COIN -4.5%", "DIS -0.8%",
+    "SPY +0.4%", "QQQ +0.9%", "S&P 500", "NASDAQ", "NYSE"];
+  const wrap = document.getElementById("tickerBg");
+  for (let r = 0; r < 20; r++) {
+    const row = document.createElement("div");
+    row.className = "ticker-row";
+    const doubled = [...items, ...items].map(i => `<span>${i}</span>`).join("  ·  ");
+    row.innerHTML = doubled + "  ·  " + doubled;
+    wrap.appendChild(row);
+  }
+}
+
+// ─── 이름 입력 ────────────────────────────────────────────────────
+document.getElementById("nameInput").addEventListener("input", function() {
+  document.getElementById("startBtn").disabled = this.value.trim().length < 1;
+});
+document.getElementById("nameInput").addEventListener("keydown", function(e) {
+  if (e.key === "Enter" && this.value.trim().length > 0) startQuiz();
+});
+
+function startQuiz() {
+  userName = document.getElementById("nameInput").value.trim();
+  if (!userName) return;
+
+  // 질문 7개 랜덤 선택
+  const pool = [...QUESTION_POOL];
+  selectedQuestions = [];
+  while (selectedQuestions.length < TOTAL_Q && pool.length > 0) {
+    const idx = Math.floor(Math.random() * pool.length);
+    selectedQuestions.push(pool.splice(idx, 1)[0]);
+  }
+
+  // 점수 초기화
+  scores = {};
+  Object.keys(STOCKS).forEach(k => scores[k] = 0);
+
+  currentQ = 0;
+  showScreen("quizScreen");
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = selectedQuestions[currentQ];
+  document.getElementById("progressNum").textContent = `${currentQ + 1} / ${TOTAL_Q}`;
+  document.getElementById("progressFill").style.width = `${((currentQ + 1) / TOTAL_Q) * 100}%`;
+  document.getElementById("questionEmoji").textContent = q.emoji;
+  document.getElementById("questionText").textContent = q.text;
+
+  const wrap = document.getElementById("optionsWrap");
+  wrap.innerHTML = "";
+  const labels = ["A", "B", "C", "D"];
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement("button");
+    btn.className = "option-btn";
+    btn.innerHTML = `
+      <div class="option-label">${labels[i]}</div>
+      <div class="option-text">${opt.text}</div>
+    `;
+    btn.onclick = () => selectOption(opt.keys);
+    wrap.appendChild(btn);
+  });
+
+  // 애니메이션
+  document.getElementById("quizScreen").classList.remove("fade-in");
+  void document.getElementById("quizScreen").offsetWidth;
+  document.getElementById("quizScreen").classList.add("fade-in");
+}
+
+function selectOption(keys) {
+  // 키워드 매칭으로 점수 부여
+  keys.forEach(key => {
+    Object.entries(STOCKS).forEach(([ticker, stock]) => {
+      if (stock.keywords.includes(key)) {
+        scores[ticker] = (scores[ticker] || 0) + 1;
+      }
+    });
+  });
+
+  currentQ++;
+  if (currentQ >= TOTAL_Q) {
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResult() {
+  // 최고 점수 주식 찾기
+  let best = Object.entries(scores).sort((a, b) => b[1] - a[1])[0][0];
+  // 타이 랜덤 처리
+  const maxScore = scores[best];
+  const tied = Object.entries(scores).filter(([,v]) => v === maxScore).map(([k]) => k);
+  if (tied.length > 1) best = tied[Math.floor(Math.random() * tied.length)];
+
+  const stock = STOCKS[best];
+
+  document.getElementById("resultNameDisplay").textContent = `${userName}님은`;
+  document.getElementById("stockName").textContent = stock.name;
+  document.getElementById("stockTicker").textContent = stock.ticker;
+  document.getElementById("stockDesc").textContent = stock.desc;
+
+  // 로고
+  const logo = document.getElementById("stockLogo");
+  logo.textContent = stock.logo;
+  logo.style.color = stock.logoColor;
+  logo.style.background = stock.logoBg;
+  logo.style.border = `1px solid ${stock.logoColor}33`;
+
+  // traits
+  const traitsWrap = document.getElementById("matchTraits");
+  traitsWrap.innerHTML = stock.traits.map(t => `<span class="trait-chip">${t}</span>`).join("");
+
+  // stats
+  const statsGrid = document.getElementById("statsGrid");
+  statsGrid.innerHTML = stock.stats.map(s => `
+    <div class="stat-box">
+      <div class="stat-label">${s.label}</div>
+      <div class="stat-value ${s.type}">${s.value}</div>
+    </div>
+  `).join("");
+
+  showScreen("resultScreen");
+}
+
+function showScreen(id) {
+  ["nameScreen", "quizScreen", "resultScreen"].forEach(s => {
+    document.getElementById(s).classList.add("hidden");
+  });
+  const el = document.getElementById(id);
+  el.classList.remove("hidden");
+  el.classList.remove("fade-in");
+  void el.offsetWidth;
+  el.classList.add("fade-in");
+}
+
+function restartSame() {
+  // 이름 유지하고 질문만 다시
+  scores = {};
+  Object.keys(STOCKS).forEach(k => scores[k] = 0);
+  const pool = [...QUESTION_POOL];
+  selectedQuestions = [];
+  while (selectedQuestions.length < TOTAL_Q && pool.length > 0) {
+    const idx = Math.floor(Math.random() * pool.length);
+    selectedQuestions.push(pool.splice(idx, 1)[0]);
+  }
+  currentQ = 0;
+  showScreen("quizScreen");
+  renderQuestion();
+}
+
+function shareResult() {
+  const stockName = document.getElementById("stockName").textContent;
+  const text = `${userName}님은 ${stockName} 같은 사람! 나는 어떤 주식일까? 테스트 해봐 📈`;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => {
+      document.getElementById("shareHint").textContent = "✓ 클립보드에 복사됐어요!";
+      setTimeout(() => document.getElementById("shareHint").textContent = "", 2500);
+    });
+  } else {
+    document.getElementById("shareHint").textContent = text;
+  }
+}
+
+// 초기화
+buildTicker();
+</script>
+</body>
+</html>
